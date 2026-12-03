@@ -1,0 +1,13 @@
+{
+  "name": "chatdate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "App de encontros fictício com personagens de IA (Groq), pronto para o Vercel.",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

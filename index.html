@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ChatDate</title>
+<meta name="description" content="Dê match e converse com personagens de IA." />
+<meta name="theme-color" content="#140d14" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💘</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #140d14;
+    --bg-2: #1e1420;
+    --card: #261a29;
+    --line: #3a2a3e;
+    --text: #fbeff6;
+    --muted: #b9a3b6;
+    --accent: #ff4f81;
+    --accent-2: #ff9a5a;
+    --ok: #3ddc97;
+    --me: linear-gradient(135deg, #ff4f81, #ff7a59);
+    --radius: 22px;
+    --shadow: 0 20px 50px -20px rgba(0,0,0,.7);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(255,79,129,.18), transparent 60%),
+      radial-gradient(700px 500px at 110% 110%, rgba(255,154,90,.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    display: flex; justify-content: center;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  input, textarea { font: inherit; color: inherit; }
+
+  .app {
+    width: 100%; max-width: 460px; height: 100dvh;
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  .brand { font-family: "Fraunces", serif; font-weight: 800; letter-spacing: -.02em; }
+  .brand span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Top bar */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 16px 10px;
+  }
+  .top .brand { font-size: 26px; }
+  .tabs { display: flex; gap: 6px; background: var(--bg-2); border: 1px solid var(--line); padding: 4px; border-radius: 999px; }
+  .tab { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); position: relative; }
+  .tab.active { background: var(--card); color: var(--text); }
+  .badge { position: absolute; top: 2px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  .screen { flex: 1; display: none; flex-direction: column; min-height: 0; }
+  .screen.active { display: flex; }
+
+  /* Welcome */
+  .welcome { justify-content: center; padding: 24px 22px; gap: 22px; }
+  .welcome h1 { font-size: clamp(44px, 13vw, 60px); line-height: .95; margin: 0; }
+  .welcome p { color: var(--muted); margin: 0; line-height: 1.55; font-size: 16px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .field input {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px;
+    padding: 15px 16px; font-size: 16px; outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .check input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; }
+  .btn {
+    background: var(--me); color: white; font-weight: 700; font-size: 16px;
+    padding: 16px; border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(255,79,129,.7);
+    transition: transform .15s, opacity .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  .fine { font-size: 12px; color: var(--muted); opacity: .8; text-align: center; }
+
+  /* Discover / cards */
+  .deck { flex: 1; position: relative; margin: 6px 16px 0; min-height: 0; }
+  .card {
+    position: absolute; inset: 0; border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--shadow); touch-action: none; user-select: none;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s;
+    will-change: transform;
+  }
+  .card .art {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: min(42vw, 180px);
+  }
+  .card .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,5,10,.92) 8%, rgba(10,5,10,.2) 55%, transparent); }
+  .card .info { position: relative; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { margin: 0; font-family: "Fraunces", serif; font-size: 34px; letter-spacing: -.01em; }
+  .card h2 small { font-family: "Plus Jakarta Sans"; font-weight: 500; font-size: 24px; opacity: .85; }
+  .card .city { color: #f2dcea; font-size: 14px; opacity: .9; }
+  .card .bio { margin: 0; line-height: 1.5; font-size: 15px; color: #f4e6ee; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(6px); }
+  .stamp {
+    position: absolute; top: 28px; padding: 6px 14px; border: 3px solid; border-radius: 10px;
+    font-weight: 800; font-size: 26px; letter-spacing: .08em; opacity: 0; transform: rotate(-14deg); z-index: 2;
+  }
+  .stamp.like { left: 22px; color: var(--ok); border-color: var(--ok); }
+  .stamp.nope { right: 22px; color: #ff6b6b; border-color: #ff6b6b; transform: rotate(14deg); }
+
+  .actions { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 18px 0 max(18px, env(safe-area-inset-bottom)); }
+  .round {
+    width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .15s;
+  }
+  .round:active { transform: scale(.92); }
+  .round.big { width: 76px; height: 76px; background: var(--me); border: 0; }
+  .round svg { width: 28px; height: 28px; }
+
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 30px; color: var(--muted); }
+  .empty .big-emoji { font-size: 64px; }
+  .empty h3 { margin: 0; color: var(--text); font-family: "Fraunces", serif; font-size: 24px; }
+  .link { color: var(--accent); font-weight: 700; }
+
+  /* Matches */
+  .list { flex: 1; overflow-y: auto; padding: 4px 12px 20px; }
+  .row { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: 16px; }
+  .row:hover, .row:focus-visible { background: var(--bg-2); outline: none; }
+  .avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; }
+  .avatar.sm { width: 40px; height: 40px; font-size: 20px; }
+  .row .meta { flex: 1; min-width: 0; }
+  .row .name { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+  .row .name time { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .row .last { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 10px 12px 4px; }
+
+  /* Chat */
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 12px 12px; border-bottom: 1px solid var(--line); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .icon-btn:hover { background: var(--bg-2); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .chat-head .who { flex: 1; min-width: 0; }
+  .chat-head .who b { display: block; }
+  .chat-head .who small { color: var(--ok); font-size: 12px; }
+  /* Medidor de química */
+  .vibe { padding: 10px 16px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+  .vibe-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+  .vibe-top .lbl { display: flex; align-items: center; gap: 6px; }
+  .vibe-top .val { color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .delta { font-weight: 800; font-size: 12px; padding: 2px 7px; border-radius: 999px; opacity: 0; transition: opacity .3s; }
+  .delta.show { opacity: 1; }
+  .delta.up { color: var(--ok); background: rgba(61,220,151,.14); }
+  .delta.down { color: #ff7b7b; background: rgba(255,107,107,.14); }
+  .track { height: 8px; border-radius: 999px; background: #120b12; overflow: hidden; border: 1px solid var(--line); }
+  .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ab0ff, #b26bff, #ff4f81, #ff9a5a); background-size: 460px 100%; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .tip { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.35; min-height: 0; }
+  .tip:empty { display: none; }
+  .ended { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .ended b { color: var(--text); }
+  .row .heat { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .match-note { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 14px; }
+  .bubble {
+    max-width: 80%; padding: 11px 14px; border-radius: 20px; line-height: 1.45; font-size: 15px;
+    white-space: pre-wrap; word-wrap: break-word; animation: pop .2s ease-out;
+  }
+  .bubble.them { align-self: flex-start; background: var(--card); border-bottom-left-radius: 6px; }
+  .bubble.me { align-self: flex-end; background: var(--me); color: white; border-bottom-right-radius: 6px; }
+  .bubble.error { align-self: center; background: transparent; color: #ff8d8d; font-size: 13px; text-align: center; }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } }
+  .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+  .composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  .composer textarea {
+    flex: 1; resize: none; max-height: 120px; min-height: 46px; padding: 12px 16px; border-radius: 23px;
+    background: var(--bg-2); border: 1px solid var(--line); outline: none; font-size: 16px; line-height: 1.35;
+  }
+  .composer textarea:focus { border-color: var(--accent); }
+  .send { width: 46px; height: 46px; border-radius: 50%; background: var(--me); display: grid; place-items: center; flex: none; }
+  .send:disabled { opacity: .4; }
+  .send svg { width: 20px; height: 20px; }
+
+  /* Match overlay */
+  .overlay {
+    position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; padding: 30px; text-align: center; background: rgba(20,13,20,.92); backdrop-filter: blur(10px);
+  }
+  .overlay.show { display: flex; animation: fade .3s; }
+  @keyframes fade { from { opacity: 0; } }
+  .overlay h2 { margin: 0; font-family: "Fraunces", serif; font-size: 48px; font-style: italic; }
+  .overlay p { margin: 0; color: var(--muted); }
+  .pair { display: flex; align-items: center; }
+  .pair .avatar { width: 110px; height: 110px; font-size: 54px; border: 4px solid var(--bg); }
+  .pair .avatar + .avatar { margin-left: -22px; }
+  .overlay .btn { width: 100%; max-width: 320px; }
+  .ghost { color: var(--muted); font-weight: 600; padding: 10px; }
+
+  .toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 30; }
+  .toast.show { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Boas-vindas -->
+  <section class="screen welcome" id="screen-welcome">
+    <div class="brand" style="font-size:22px">Chat<span>Date</span> 💘</div>
+    <h1 class="brand">Dê match.<br><span>Puxe papo.</span></h1>
+    <p>Deslize pelos perfis, dê like em quem chamar sua atenção e converse em tempo real. Todos os perfis são personagens criados por IA.</p>
+    <div class="field">
+      <label for="name">Como quer ser chamado(a)?</label>
+      <input id="name" maxlength="40" placeholder="Seu nome ou apelido" autocomplete="given-name" />
+    </div>
+    <label class="check"><input type="checkbox" id="adult" /> Tenho 18 anos ou mais e entendo que estou conversando com uma IA.</label>
+    <button class="btn" id="start" disabled>Começar</button>
+    <div class="fine">Suas conversas ficam salvas só neste navegador.</div>
+  </section>
+
+  <!-- Barra superior -->
+  <header class="top" id="topbar" hidden>
+    <div class="brand">Chat<span>Date</span></div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="discover">Descobrir</button>
+      <button class="tab" data-tab="matches">Matches<i class="badge" id="badge" hidden></i></button>
+    </nav>
+  </header>
+
+  <!-- Descobrir -->
+  <section class="screen" id="screen-discover">
+    <div class="deck" id="deck"></div>
+    <div class="actions" id="actions">
+      <button class="round" id="nope" aria-label="Passar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="round big" id="like" aria-label="Curtir">
+        <svg viewBox="0 0 24 24" fill="white"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.3 4.5 6 4.1c2.2-.2 3.8 1 6 3.2 2.2-2.2 3.8-3.4 6-3.2 3.7.4 5.6 4.3 4 7.6C19.5 16.4 12 21 12 21z"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Matches -->
+  <section class="screen" id="screen-matches">
+    <div class="list" id="match-list"></div>
+  </section>
+
+  <!-- Conversa -->
+  <section class="screen" id="screen-chat">
+    <div class="chat-head">
+      <button class="icon-btn" id="back" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="avatar sm" id="chat-avatar"></div>
+      <div class="who"><b id="chat-name"></b><small>● online</small></div>
+      <button class="icon-btn" id="unmatch" aria-label="Desfazer match" title="Desfazer match">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </button>
+    </div>
+    <div class="vibe" id="vibe">
+      <div class="vibe-top">
+        <span class="lbl"><span id="vibe-emoji">🙂</span> Química: <span id="vibe-label">Morno</span></span>
+        <span class="val"><span class="delta" id="vibe-delta"></span><span id="vibe-num">50</span>/100</span>
+      </div>
+      <div class="track" role="meter" aria-label="Química" aria-valuemin="0" aria-valuemax="100" id="vibe-track"><div class="fill" id="vibe-fill"></div></div>
+      <div class="tip" id="vibe-tip"></div>
+    </div>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <div class="ended" id="ended" hidden>
+      <div>💔 <b id="ended-name"></b> encerrou a conversa.</div>
+      <div>Respeito é o mínimo. Que tal tentar com outra pessoa?</div>
+      <button class="link" id="ended-go">Descobrir perfis</button>
+    </div>
+    <form class="composer" id="composer">
+      <textarea id="input" rows="1" maxlength="1000" placeholder="Escreva uma mensagem…"></textarea>
+      <button class="send" id="send" aria-label="Enviar" disabled>
+        <svg viewBox="0 0 24 24" fill="white"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.8L3.4 3.6c-.7-.3-1.4.3-1.3 1l1.2 6.4 9.2 1-9.2 1-1.2 6.4c-.1.7.6 1.3 1.3 1z"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <!-- Overlay de match -->
+  <div class="overlay" id="overlay">
+    <h2 class="brand"><span>É um match!</span></h2>
+    <div class="pair"><div class="avatar" id="ov-me"></div><div class="avatar" id="ov-them"></div></div>
+    <p id="ov-text"></p>
+    <button class="btn" id="ov-chat">Mandar mensagem</button>
+    <button class="ghost" id="ov-keep">Continuar descobrindo</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEY = "chatdate:v1";
+
+  // ---------- Estado (salvo no navegador) ----------
+  let state = load() || { user: "", seen: [], matches: {} };
+  // matches: { [personaId]: { messages: [{role, content, t}], unread: bool, t } }
+  let personas = [];
+  let current = null;   // persona aberta no chat
+  let sending = false;
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+
+  const byId = (id) => personas.find((p) => p.id === id);
+  const grad = (p) => `linear-gradient(135deg, ${p.colors[0]}, ${p.colors[1]})`;
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // ---------- Navegação ----------
+  function show(screen) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === "screen-" + screen));
+    $("topbar").hidden = screen === "welcome" || screen === "chat";
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === screen));
+    if (screen === "discover") renderDeck();
+    if (screen === "matches") renderMatches();
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+
+  // ---------- Boas-vindas ----------
+  const validWelcome = () => { $("start").disabled = !($("name").value.trim() && $("adult").checked); };
+  $("name").addEventListener("input", validWelcome);
+  $("adult").addEventListener("change", validWelcome);
+  $("name").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("start").disabled) $("start").click(); });
+  $("start").addEventListener("click", () => {
+    state.user = $("name").value.trim();
+    save(); show("discover");
+  });
+
+  // ---------- Deck de perfis ----------
+  function queue() { return personas.filter((p) => !state.seen.includes(p.id)); }
+
+  function renderDeck() {
+    const deck = $("deck");
+    const q = queue();
+    deck.innerHTML = "";
+    $("actions").style.visibility = q.length ? "visible" : "hidden";
+    if (!q.length) {
+      deck.innerHTML = `<div class="empty" style="height:100%">
+        <div class="big-emoji">✨</div><h3>Você viu todo mundo!</h3>
+        <p>Veja seus matches ou recomece a lista de perfis.</p>
+        <button class="link" id="reset-deck">Ver perfis de novo</button></div>`;
+      $("reset-deck").onclick = () => { state.seen = Object.keys(state.matches); save(); renderDeck(); };
+      return;
+    }
+    // Renderiza até 2 cartas (a de trás aparece levemente menor)
+    q.slice(0, 2).reverse().forEach((p, i, arr) => {
+      const isTop = i === arr.length - 1;
+      const el = document.createElement("article");
+      el.className = "card";
+      el.style.background = grad(p);
+      if (!isTop) el.style.transform = "scale(.95) translateY(12px)";
+      el.innerHTML = `
+        <div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div>
+        <div class="art" aria-hidden="true">${p.emoji}</div>
+        <div class="info">
+          <h2>${esc(p.name)} <small>${p.age}</small></h2>
+          <div class="city">📍 ${esc(p.city)}</div>
+          <p class="bio">${esc(p.bio)}</p>
+          <div class="chips">${p.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+        </div>`;
+      deck.appendChild(el);
+      if (isTop) enableSwipe(el, p);
+    });
+  }
+
+  function enableSwipe(el, p) {
+    let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+    const like = el.querySelector(".stamp.like"), nope = el.querySelector(".stamp.nope");
+    el.addEventListener("pointerdown", (e) => {
+      dragging = true; startX = e.clientX; startY = e.clientY; el.setPointerCapture(e.pointerId);
+      el.style.transition = "none";
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      dx = e.clientX - startX; dy = e.clientY - startY;
+      el.style.transform = `translate(${dx}px, ${dy * .3}px) rotate(${dx / 18}deg)`;
+      like.style.opacity = Math.max(0, Math.min(1, dx / 100));
+      nope.style.opacity = Math.max(0, Math.min(1, -dx / 100));
+    });
+    const end = () => {
+      if (!dragging) return; dragging = false;
+      el.style.transition = "";
+      if (dx > 110) decide(p, true);
+      else if (dx < -110) decide(p, false);
+      else { el.style.transform = ""; like.style.opacity = 0; nope.style.opacity = 0; }
+      dx = dy = 0;
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+
+  function decide(p, liked) {
+    const top = $("deck").lastElementChild;
+    if (top && top.classList.contains("card")) {
+      top.style.transform = `translate(${liked ? 600 : -600}px, 40px) rotate(${liked ? 30 : -30}deg)`;
+      top.style.opacity = 0;
+    }
+    state.seen.push(p.id);
+    if (liked) {
+      // Todo like vira match — é um app de IA, ninguém leva fora 😉
+      state.matches[p.id] = state.matches[p.id] || {
+        messages: [{ role: "assistant", content: p.opener, t: Date.now() }],
+        unread: true, t: Date.now(),
+      };
+      updateBadge();
+      setTimeout(() => openOverlay(p), 280);
+    }
+    save();
+    setTimeout(renderDeck, 300);
+  }
+
+  $("like").addEventListener("click", () => { const p = queue()[0]; if (p) decide(p, true); });
+  $("nope").addEventListener("click", () => { const p = queue()[0]; if (p) decide(p, false); });
+  document.addEventListener("keydown", (e) => {
+    if (!$("screen-discover").classList.contains("active") || $("overlay").classList.contains("show")) return;
+    if (e.key === "ArrowRight") $("like").click();
+    if (e.key === "ArrowLeft") $("nope").click();
+  });
+
+  // ---------- Overlay de match ----------
+  function openOverlay(p) {
+    const initial = (state.user[0] || "?").toUpperCase();
+    $("ov-me").style.background = "var(--me)"; $("ov-me").textContent = initial;
+    $("ov-me").style.fontFamily = "Fraunces, serif"; $("ov-me").style.color = "white";
+    $("ov-them").style.background = grad(p); $("ov-them").textContent = p.emoji;
+    $("ov-text").textContent = `Você e ${p.name} se curtiram.`;
+    $("overlay").classList.add("show");
+    $("ov-chat").onclick = () => { $("overlay").classList.remove("show"); openChat(p.id); };
+    $("ov-keep").onclick = () => $("overlay").classList.remove("show");
+  }
+
+  // ---------- Lista de matches ----------
+  function updateBadge() { $("badge").hidden = !Object.values(state.matches).some((m) => m.unread); }
+
+  function timeLabel(t) {
+    const d = new Date(t), now = new Date();
+    return d.toDateString() === now.toDateString()
+      ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  }
+
+  function renderMatches() {
+    const list = $("match-list");
+    const ids = Object.keys(state.matches).filter(byId)
+      .sort((a, b) => state.matches[b].t - state.matches[a].t);
+    if (!ids.length) {
+      list.innerHTML = `<div class="empty"><div class="big-emoji">💌</div><h3>Nenhum match ainda</h3>
+        <p>Dê like em alguém para começar a conversar.</p>
+        <button class="link" id="go-discover">Descobrir perfis</button></div>`;
+      $("go-discover").onclick = () => show("discover");
+      return;
+    }
+    list.innerHTML = `<div class="section-title">Conversas</div>` + ids.map((id) => {
+      const p = byId(id), m = state.matches[id], last = m.messages[m.messages.length - 1];
+      const h = heat(m.score ?? 50);
+      return `<button class="row" data-id="${id}"${m.ended ? ' style="opacity:.55"' : ""}>
+        <div class="avatar" style="background:${grad(p)}">${p.emoji}</div>
+        <div class="meta">
+          <div class="name"><span>${esc(p.name)}${m.unread ? ' <span style="color:var(--accent)">●</span>' : ""}
+            <span class="heat">${m.ended ? "💔 encerrou" : h.emoji + " " + h.label}</span></span><time>${timeLabel(m.t)}</time></div>
+          <div class="last">${last.role === "user" ? "Você: " : ""}${esc(last.content)}</div>
+        </div></button>`;
+    }).join("");
+    list.querySelectorAll(".row").forEach((r) => r.addEventListener("click", () => openChat(r.dataset.id)));
+  }
+
+  // ---------- Chat ----------
+  function openChat(id) {
+    current = byId(id);
+    const m = state.matches[id];
+    m.unread = false; save(); updateBadge();
+    $("chat-avatar").style.background = grad(current);
+    $("chat-avatar").textContent = current.emoji;
+    $("chat-name").textContent = `${current.name}, ${current.age}`;
+    $("vibe-tip").textContent = "";
+    $("vibe-delta").classList.remove("show");
+    renderVibe(m.score ?? 50);
+    renderEnded();
+    renderMessages();
+    show("chat");
+    setTimeout(() => $("input").focus(), 50);
+  }
+
+  function renderMessages() {
+    const box = $("messages");
+    const m = state.matches[current.id];
+    box.innerHTML = `<div class="match-note">Você deu match com ${esc(current.name)} · ${new Date(m.messages[0].t).toLocaleDateString("pt-BR")}</div>`;
+    m.messages.forEach((msg) => {
+      if (msg.role === "user") addBubble("me", msg.content);
+      else splitLines(msg.content).forEach((line) => addBubble("them", line));
+    });
+    scrollDown();
+  }
+
+  // Cada linha da resposta vira uma bolha (como várias mensagens seguidas)
+  const splitLines = (text) => text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+
+  function addBubble(cls, text) {
+    const b = document.createElement("div");
+    b.className = "bubble " + cls;
+    b.textContent = text;
+    $("messages").appendChild(b);
+    return b;
+  }
+  // ---------- Química ----------
+  function heat(s) {
+    if (s >= 80) return { emoji: "🔥", label: "Pegando fogo" };
+    if (s >= 60) return { emoji: "😍", label: "Quente" };
+    if (s >= 40) return { emoji: "🙂", label: "Morno" };
+    if (s >= 20) return { emoji: "😐", label: "Frio" };
+    return { emoji: "🧊", label: "Gelado" };
+  }
+
+  function renderVibe(score, delta, tip) {
+    const h = heat(score);
+    $("vibe-emoji").textContent = h.emoji;
+    $("vibe-label").textContent = h.label;
+    $("vibe-num").textContent = score;
+    $("vibe-fill").style.width = Math.max(score, 3) + "%";
+    $("vibe-track").setAttribute("aria-valuenow", score);
+    const d = $("vibe-delta");
+    if (delta) {
+      d.textContent = (delta > 0 ? "+" : "") + delta;
+      d.className = "delta show " + (delta > 0 ? "up" : "down");
+      clearTimeout(d._h); d._h = setTimeout(() => d.classList.remove("show"), 3500);
+    }
+    if (tip !== undefined) $("vibe-tip").textContent = tip ? "💡 " + tip : "";
+  }
+
+  function renderEnded() {
+    const ended = !!state.matches[current.id]?.ended;
+    $("ended").hidden = !ended;
+    $("composer").hidden = ended;
+    $("ended-name").textContent = current.name;
+  }
+  $("ended-go").addEventListener("click", () => { current = null; show("discover"); });
+
+  const scrollDown = () => { const b = $("messages"); b.scrollTop = b.scrollHeight; };
+
+  $("back").addEventListener("click", () => { current = null; show("matches"); });
+  $("unmatch").addEventListener("click", () => {
+    if (!current || !confirm(`Desfazer o match com ${current.name}? A conversa será apagada.`)) return;
+    delete state.matches[current.id];
+    save(); updateBadge(); toast("Match desfeito"); current = null; show("matches");
+  });
+
+  const input = $("input");
+  input.addEventListener("input", () => {
+    input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px";
+    $("send").disabled = !input.value.trim() || sending;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); }
+  });
+
+  $("composer").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || sending || !current) return;
+    const persona = current;
+    const m = state.matches[persona.id];
+
+    m.messages.push({ role: "user", content: text, t: Date.now() });
+    m.t = Date.now(); save();
+    addBubble("me", text);
+    input.value = ""; input.style.height = "auto";
+    sending = true; $("send").disabled = true;
+
+    // Indicador "digitando…"
+    const typing = document.createElement("div");
+    typing.className = "bubble them typing"; typing.innerHTML = "<i></i><i></i><i></i>";
+    $("messages").appendChild(typing); scrollDown();
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          personaId: persona.id,
+          userName: state.user,
+          score: m.score ?? 50,
+          messages: m.messages.map(({ role, content }) => ({ role, content })),
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Erro ao responder.");
+      }
+
+      // Resultado da avaliação de química (vem no cabeçalho)
+      let vibe = null;
+      try { vibe = JSON.parse(decodeURIComponent(res.headers.get("X-Vibe") || "")); } catch {}
+      if (vibe) {
+        m.score = vibe.score;
+        if (vibe.encerrar) m.ended = true;
+        save();
+        if (current === persona) renderVibe(vibe.score, vibe.delta, vibe.dica);
+      }
+
+      // Lê a resposta em streaming e vai escrevendo na bolha
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let reply = "";
+      const bubbles = [];
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        reply += decoder.decode(value, { stream: true });
+        const lines = splitLines(reply);
+        if (lines.length && current === persona) {
+          typing.remove();
+          lines.forEach((line, i) => {
+            if (!bubbles[i]) bubbles[i] = addBubble("them", "");
+            bubbles[i].textContent = line;
+          });
+          scrollDown();
+        }
+      }
+      reply = reply.trim();
+      typing.remove();
+      if (!reply) throw new Error("Sem resposta. Tente de novo.");
+
+      m.messages.push({ role: "assistant", content: reply, t: Date.now() });
+      m.t = Date.now();
+      if (current !== persona) m.unread = true;
+      save(); updateBadge();
+      if (m.ended && current === persona) setTimeout(renderEnded, 600);
+    } catch (err) {
+      typing.remove();
+      if (current === persona) { addBubble("error", "⚠️ " + err.message); scrollDown(); }
+    } finally {
+      sending = false;
+      $("send").disabled = !input.value.trim();
+    }
+  });
+
+  // ---------- Início ----------
+  async function init() {
+    try {
+      const res = await fetch("/api/personas");
+      personas = await res.json();
+    } catch {
+      document.body.innerHTML = '<p style="padding:30px;text-align:center">Não foi possível carregar os perfis. Recarregue a página.</p>';
+      return;
+    }
+    updateBadge();
+    if (state.user) { $("name").value = state.user; show("discover"); }
+    else show("welcome");
+  }
+  init();
+})();
+</script>
+</body>
+</html>
